@@ -1,0 +1,9 @@
+{
+  "_comment": "Email alerts config. For Gmail: enable 2FA then create an App Password at myaccount.google.com/apppasswords",
+  "smtp_host": "smtp.gmail.com",
+  "smtp_port": 587,
+  "smtp_user": "",
+  "smtp_password": "",
+  "from_email": "",
+  "default_to_email": ""
+}

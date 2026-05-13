@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tech Deals</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0d1117;
+    color: #c9d1d9;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  header {
+    background: #161b22;
+    border-bottom: 1px solid #30363d;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  header h1 { font-size: 18px; font-weight: 600; color: #f0f6fc; letter-spacing: -0.3px; }
+
+  .badge-new {
+    background: #388bfd33;
+    color: #58a6ff;
+    border: 1px solid #388bfd44;
+    border-radius: 20px;
+    padding: 2px 10px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .refresh-info { margin-left: auto; font-size: 12px; color: #8b949e; }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    padding: 12px 24px 0;
+    border-bottom: 1px solid #21262d;
+    background: #0d1117;
+    position: sticky;
+    top: 57px;
+    z-index: 99;
+    overflow-x: auto;
+  }
+
+  .tab-btn {
+    background: none;
+    border: none;
+    color: #8b949e;
+    padding: 8px 16px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: color 0.15s;
+  }
+  .tab-btn:hover { color: #c9d1d9; }
+  .tab-btn.active { color: #f0f6fc; border-bottom-color: #f78166; }
+
+  .tab-count {
+    background: #21262d;
+    border-radius: 10px;
+    padding: 1px 7px;
+    font-size: 11px;
+    margin-left: 6px;
+    color: #8b949e;
+  }
+  .tab-btn.active .tab-count { background: #388bfd33; color: #58a6ff; }
+
+  main { padding: 20px 24px; max-width: 1300px; margin: 0 auto; }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .search-input {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    color: #c9d1d9;
+    padding: 6px 12px;
+    font-size: 13px;
+    width: 260px;
+    outline: none;
+  }
+  .search-input:focus { border-color: #388bfd; }
+  .search-input::placeholder { color: #8b949e; }
+
+  .sort-select {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    color: #c9d1d9;
+    padding: 6px 10px;
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  .results-count { color: #8b949e; font-size: 13px; margin-left: auto; }
+
+  /* ── Table layout ── */
+  .deals-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .deals-table th {
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #8b949e;
+    padding: 6px 10px;
+    border-bottom: 1px solid #21262d;
+    white-space: nowrap;
+  }
+
+  .deals-table th.sortable { cursor: pointer; user-select: none; }
+  .deals-table th.sortable:hover { color: #c9d1d9; }
+  .deals-table th.sort-active { color: #58a6ff; }
+
+  .deal-row {
+    border-bottom: 1px solid #161b22;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .deal-row:hover { background: #161b22; }
+  .deal-row.is-hot { border-left: 3px solid #f78166; }
+  .deal-row.is-new:not(.is-hot) { border-left: 3px solid #3fb950; }
+
+  .deal-row td {
+    padding: 10px 10px;
+    vertical-align: middle;
+  }
+
+  .price-cell {
+    font-size: 15px;
+    font-weight: 700;
+    color: #3fb950;
+    white-space: nowrap;
+    min-width: 72px;
+    text-align: right;
+  }
+  .price-cell.no-price { color: #484f58; font-size: 12px; font-style: italic; }
+
+  .title-cell { max-width: 600px; }
+  .deal-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: #e6edf3;
+    line-height: 1.4;
+    display: block;
+    text-decoration: none;
+  }
+  .deal-flags { display: inline-flex; gap: 3px; font-size: 12px; }
+
+  .meta-cell { white-space: nowrap; font-size: 12px; color: #8b949e; }
+
+  /* Source badge colors */
+  .src-badge {
+    display: inline-block;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .src-reddit    { background: #388bfd22; color: #58a6ff; }
+  .src-slickdeals{ background: #f7816622; color: #f78166; }
+  .src-newegg    { background: #e3b34122; color: #e3b341; }
+  .src-serverpart{ background: #3fb95022; color: #3fb950; }
+  .src-ebay      { background: #ff6b2222; color: #ff8c5a; }
+
+  .cat-badge {
+    background: #21262d;
+    color: #8b949e;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+
+  .score-cell { white-space: nowrap; font-size: 12px; color: #8b949e; min-width: 50px; }
+  .score-cell.high { color: #f78166; font-weight: 600; }
+
+  .age-cell { color: #8b949e; font-size: 12px; white-space: nowrap; min-width: 40px; }
+
+  .link-cell { white-space: nowrap; }
+  .link-cell a {
+    font-size: 11px;
+    color: #8b949e;
+    text-decoration: none;
+    padding: 2px 6px;
+    border: 1px solid #30363d;
+    border-radius: 4px;
+  }
+  .link-cell a:hover { color: #58a6ff; border-color: #388bfd55; }
+
+  .empty-state { text-align: center; padding: 60px 20px; color: #8b949e; }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-state p { font-size: 15px; }
+
+  .loading { text-align: center; padding: 40px; color: #8b949e; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    display: inline-block;
+    width: 20px; height: 20px;
+    border: 2px solid #30363d;
+    border-top-color: #58a6ff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-bottom: 8px;
+  }
+
+  /* ── Watchlist ── */
+  #watchlist-panel { display: none; }
+  .watch-add-form {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 8px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+  }
+  .watch-add-form label { font-size: 11px; color: #8b949e; display: block; margin-bottom: 4px; }
+  .watch-input {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    color: #c9d1d9;
+    padding: 7px 10px;
+    font-size: 13px;
+    width: 100%;
+    outline: none;
+  }
+  .watch-input:focus { border-color: #388bfd; }
+  .btn-add-watch {
+    background: #238636;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 16px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .btn-add-watch:hover { background: #2ea043; }
+
+  .watch-cards { display: grid; gap: 12px; }
+  .watch-card {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 8px;
+    padding: 16px 18px;
+  }
+  .watch-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .watch-label { font-size: 15px; font-weight: 600; color: #f0f6fc; }
+  .watch-keywords { font-size: 12px; color: #8b949e; margin-top: 2px; }
+  .watch-price-row {
+    display: flex;
+    gap: 24px;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .watch-best-price { font-size: 22px; font-weight: 700; color: #3fb950; }
+  .watch-target { font-size: 13px; color: #8b949e; }
+  .watch-target span { color: #e3b341; }
+  .watch-history-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  .watch-history-table th {
+    text-align: left;
+    color: #8b949e;
+    padding: 4px 8px;
+    border-bottom: 1px solid #21262d;
+    font-weight: 500;
+  }
+  .watch-history-table td { padding: 5px 8px; color: #c9d1d9; }
+  .watch-history-table tr:hover td { background: #1c2128; }
+  .watch-history-table a { color: #58a6ff; text-decoration: none; }
+  .watch-history-table a:hover { text-decoration: underline; }
+  .btn-delete-watch {
+    background: none;
+    border: 1px solid #6e767d44;
+    border-radius: 6px;
+    color: #6e767d;
+    padding: 4px 10px;
+    cursor: pointer;
+    font-size: 12px;
+  }
+  .btn-delete-watch:hover { border-color: #f85149; color: #f85149; }
+  .no-price-yet { color: #484f58; font-style: italic; }
+
+  /* ── Watch button on each row ── */
+  .btn-watch-row {
+    background: none;
+    border: 1px solid #30363d;
+    border-radius: 4px;
+    color: #8b949e;
+    padding: 3px 8px;
+    cursor: pointer;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .btn-watch-row:hover { border-color: #e3b341; color: #e3b341; }
+
+  /* ── Modal ── */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #00000088;
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 24px;
+    width: 480px;
+    max-width: 95vw;
+    box-shadow: 0 16px 48px #000a;
+  }
+  .modal h3 { font-size: 16px; font-weight: 600; color: #f0f6fc; margin-bottom: 16px; }
+  .modal-field { margin-bottom: 12px; }
+  .modal-field label { display: block; font-size: 11px; color: #8b949e; margin-bottom: 4px; }
+  .modal-field input {
+    width: 100%;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    color: #c9d1d9;
+    padding: 7px 10px;
+    font-size: 13px;
+    outline: none;
+  }
+  .modal-field input:focus { border-color: #388bfd; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+  .btn-modal-cancel {
+    background: none;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    color: #8b949e;
+    padding: 7px 16px;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  .btn-modal-cancel:hover { border-color: #8b949e; color: #c9d1d9; }
+  .btn-modal-submit {
+    background: #238636;
+    border: none;
+    border-radius: 6px;
+    color: #fff;
+    padding: 7px 18px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .btn-modal-submit:hover { background: #2ea043; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ Tech Deals</h1>
+  <span class="badge-new" id="new-badge" style="display:none">0 new</span>
+  <span class="refresh-info" id="refresh-info">Refreshing every 2 min</span>
+</header>
+
+<div class="tabs" id="tabs">
+  <button class="tab-btn active" data-cat="all">All <span class="tab-count" id="cnt-all">—</span></button>
+  <button class="tab-btn" data-cat="storage">Storage <span class="tab-count" id="cnt-storage">—</span></button>
+  <button class="tab-btn" data-cat="gpu">GPU <span class="tab-count" id="cnt-gpu">—</span></button>
+  <button class="tab-btn" data-cat="cpu">CPU <span class="tab-count" id="cnt-cpu">—</span></button>
+  <button class="tab-btn" data-cat="ram">RAM <span class="tab-count" id="cnt-ram">—</span></button>
+  <button class="tab-btn" data-cat="monitor">Monitor <span class="tab-count" id="cnt-monitor">—</span></button>
+  <button class="tab-btn" data-cat="laptop">Laptop <span class="tab-count" id="cnt-laptop">—</span></button>
+  <button class="tab-btn" data-cat="peripherals">Peripherals <span class="tab-count" id="cnt-peripherals">—</span></button>
+  <button class="tab-btn" data-cat="server">Server <span class="tab-count" id="cnt-server">—</span></button>
+  <button class="tab-btn" data-cat="other">Other <span class="tab-count" id="cnt-other">—</span></button>
+  <button class="tab-btn" data-cat="__watchlist__" id="tab-watchlist">⚑ Watchlist</button>
+</div>
+
+<main>
+  <div class="controls">
+    <input class="search-input" type="text" id="search" placeholder="Search deals…">
+    <select class="sort-select" id="sort">
+      <option value="newest">Newest first</option>
+      <option value="price_asc">Price: low → high</option>
+      <option value="price_desc">Price: high → low</option>
+      <option value="hottest">Hottest (upvotes)</option>
+    </select>
+    <span class="results-count" id="results-count"></span>
+  </div>
+
+  <div id="deals-container">
+    <div class="loading"><div class="spinner"></div><br>Loading deals…</div>
+  </div>
+</main>
+
+<!-- Watchlist panel (shown when watchlist tab is active) -->
+<div id="watchlist-panel" style="padding:20px 24px;max-width:1300px;margin:0 auto;">
+  <div class="watch-add-form" id="watch-add-form">
+    <div>
+      <label>Label (display name)</label>
+      <input class="watch-input" id="w-label" placeholder="e.g. RTX 4070" type="text">
+    </div>
+    <div>
+      <label>Keywords (comma-separated)</label>
+      <input class="watch-input" id="w-keywords" placeholder="rtx 4070, rx 7900 xt">
+    </div>
+    <div>
+      <label>Target price (optional $)</label>
+      <input class="watch-input" id="w-price" placeholder="e.g. 450" type="number" step="0.01" min="0">
+    </div>
+    <div>
+      <label>Email for alerts (optional)</label>
+      <input class="watch-input" id="w-email" placeholder="you@gmail.com" type="email">
+    </div>
+    <div>
+      <button class="btn-add-watch" onclick="addWatchItem()">+ Track Item</button>
+    </div>
+  </div>
+  <div class="watch-cards" id="watch-cards">
+    <div class="loading"><div class="spinner"></div><br>Loading watchlist…</div>
+  </div>
+</div>
+
+<!-- Watch modal -->
+<div class="modal-backdrop" id="watch-modal-backdrop" onclick="closeWatchModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h3>⚑ Track this deal</h3>
+    <div class="modal-field">
+      <label>Label (display name)</label>
+      <input id="m-label" type="text" placeholder="e.g. RTX 4070">
+    </div>
+    <div class="modal-field">
+      <label>Keywords to match (comma-separated)</label>
+      <input id="m-keywords" type="text" placeholder="rtx 4070, geforce rtx 4070">
+    </div>
+    <div class="modal-field">
+      <label>Target price — alert when price hits this (optional)</label>
+      <input id="m-price" type="number" step="0.01" min="0" placeholder="e.g. 350">
+    </div>
+    <div class="modal-field">
+      <label>Email for alerts (optional)</label>
+      <input id="m-email" type="email" placeholder="you@gmail.com">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closeWatchModal()">Cancel</button>
+      <button class="btn-modal-submit" onclick="submitWatchModal()">Track Item</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const NOW = () => Math.floor(Date.now() / 1000);
+let allDeals = [];
+let currentCat = "all";
+let refreshTimer = null;
+let countdown = 120;
+
+const SOURCE_CLASS = {
+  buildapcsales: "src-reddit",
+  techdeals:     "src-reddit",
+  hardwareswap:  "src-reddit",
+  homelabsales:  "src-reddit",
+  GameDeals:     "src-reddit",
+  slickdeals:    "src-slickdeals",
+  newegg:        "src-newegg",
+  serverpartdeals:"src-serverpart",
+  ebay:          "src-ebay",
+};
+
+function srcClass(source) {
+  return SOURCE_CLASS[source] || "src-reddit";
+}
+
+function srcLabel(source) {
+  const isReddit = srcClass(source) === "src-reddit";
+  return isReddit ? `r/${source}` : source;
+}
+
+function timeAgo(ts) {
+  const diff = NOW() - ts;
+  if (diff < 60)    return `${diff}s`;
+  if (diff < 3600)  return `${Math.floor(diff/60)}m`;
+  if (diff < 86400) return `${Math.floor(diff/3600)}h`;
+  return `${Math.floor(diff/86400)}d`;
+}
+
+function extractPriceNum(title) {
+  const m = title.match(/\$([\d,]+(?:\.\d{2})?)/);
+  if (!m) return null;
+  return parseFloat(m[1].replace(/,/g, ""));
+}
+
+function extractPriceStr(title) {
+  const m = title.match(/\$[\d,]+(?:\.\d{2})?/);
+  return m ? m[0] : null;
+}
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function renderDeals(deals) {
+  const container = document.getElementById("deals-container");
+  const searchVal = document.getElementById("search").value.toLowerCase().trim();
+  const sortVal   = document.getElementById("sort").value;
+
+  let filtered = searchVal
+    ? deals.filter(d => d.title.toLowerCase().includes(searchVal))
+    : deals;
+
+  if (sortVal === "price_asc") {
+    filtered = [...filtered].sort((a, b) => {
+      const pa = extractPriceNum(a.title), pb = extractPriceNum(b.title);
+      if (pa == null && pb == null) return 0;
+      if (pa == null) return 1;
+      if (pb == null) return -1;
+      return pa - pb;
+    });
+  } else if (sortVal === "price_desc") {
+    filtered = [...filtered].sort((a, b) => {
+      const pa = extractPriceNum(a.title), pb = extractPriceNum(b.title);
+      if (pa == null && pb == null) return 0;
+      if (pa == null) return 1;
+      if (pb == null) return -1;
+      return pb - pa;
+    });
+  } else if (sortVal === "hottest") {
+    filtered = [...filtered].sort((a, b) => b.score - a.score);
+  }
+  // "newest" is default from DB
+
+  document.getElementById("results-count").textContent =
+    `${filtered.length} deal${filtered.length !== 1 ? "s" : ""}`;
+
+  if (filtered.length === 0) {
+    container.innerHTML = `<div class="empty-state"><div class="icon">🔍</div><p>No deals found</p></div>`;
+    return;
+  }
+
+  const oneHourAgo = NOW() - 3600;
+  const rows = filtered.map(d => {
+    const isHot  = d.score >= 500;
+    const isNew  = d.first_seen >= oneHourAgo;
+    const priceStr = extractPriceStr(d.title);
+    const rowClass = ["deal-row", isHot ? "is-hot" : "", isNew ? "is-new" : ""].filter(Boolean).join(" ");
+    const flags = [isHot ? "🔥" : "", isNew ? "🆕" : ""].filter(Boolean).join(" ");
+    const scoreStr = d.score > 0 ? `↑${d.score.toLocaleString()}` : "web";
+    const scoreClass = d.score >= 500 ? "score-cell high" : "score-cell";
+    const dealUrl = d.url || d.reddit_url;
+    const redditLink = srcClass(d.subreddit) === "src-reddit"
+      ? `<a href="${escHtml(d.reddit_url)}" target="_blank" rel="noopener">reddit ↗</a>`
+      : `<a href="${escHtml(d.reddit_url)}" target="_blank" rel="noopener">link ↗</a>`;
+
+    return `<tr class="${rowClass}" data-url="${escHtml(dealUrl)}">
+      <td class="price-cell${priceStr ? "" : " no-price"}">${priceStr ? escHtml(priceStr) : "—"}</td>
+      <td class="title-cell">
+        <span class="deal-title">${escHtml(d.title)}</span>
+        ${flags ? `<span class="deal-flags">${flags}</span>` : ""}
+      </td>
+      <td class="meta-cell">
+        <span class="src-badge ${srcClass(d.subreddit)}">${escHtml(srcLabel(d.subreddit))}</span>
+        &nbsp;<span class="cat-badge">${escHtml(d.category)}</span>
+      </td>
+      <td class="${scoreClass}">${scoreStr}</td>
+      <td class="age-cell">${timeAgo(d.first_seen)}</td>
+      <td class="link-cell">${redditLink}</td>
+      <td><button class="btn-watch-row" data-title="${escHtml(d.title)}">⚑ Watch</button></td>
+    </tr>`;
+  }).join("");
+
+  container.innerHTML = `<table class="deals-table">
+    <thead>
+      <tr>
+        <th style="text-align:right">Price</th>
+        <th>Title</th>
+        <th>Source</th>
+        <th>Votes</th>
+        <th>Age</th>
+        <th></th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+
+async function loadDeals() {
+  try {
+    const res = await fetch(`/api/deals?category=${currentCat}&limit=300`);
+    allDeals = await res.json();
+    renderDeals(allDeals);
+  } catch(e) {
+    console.error("Failed to load deals:", e);
+  }
+}
+
+async function loadStats() {
+  try {
+    const res = await fetch("/api/stats");
+    const stats = await res.json();
+    const bc = stats.by_category || {};
+    const cats = ["storage","gpu","cpu","ram","monitor","laptop","peripherals","server","other"];
+    cats.forEach(c => {
+      const el = document.getElementById(`cnt-${c}`);
+      if (el) el.textContent = bc[c] || 0;
+    });
+    const allEl = document.getElementById("cnt-all");
+    if (allEl) allEl.textContent = stats.total || 0;
+
+    const newCount = stats.new_last_hour || 0;
+    const badge = document.getElementById("new-badge");
+    if (newCount > 0) {
+      badge.textContent = `${newCount} new`;
+      badge.style.display = "inline";
+      document.title = `(${newCount}) Tech Deals`;
+    } else {
+      badge.style.display = "none";
+      document.title = "Tech Deals";
+    }
+  } catch(e) {
+    console.error("Failed to load stats:", e);
+  }
+}
+
+function startRefreshTimer() {
+  clearInterval(refreshTimer);
+  countdown = 120;
+  refreshTimer = setInterval(() => {
+    countdown--;
+    document.getElementById("refresh-info").textContent = `Refreshing in ${countdown}s`;
+    if (countdown <= 0) {
+      countdown = 120;
+      loadDeals();
+      loadStats();
+    }
+  }, 1000);
+}
+
+document.getElementById("tabs").addEventListener("click", e => {
+  const btn = e.target.closest(".tab-btn");
+  if (!btn) return;
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  currentCat = btn.dataset.cat;
+
+  const isWatchlist = currentCat === "__watchlist__";
+  document.querySelector("main").style.display = isWatchlist ? "none" : "";
+  document.getElementById("watchlist-panel").style.display = isWatchlist ? "block" : "none";
+  if (isWatchlist) loadWatchlist();
+  else loadDeals();
+});
+
+// ── Watchlist ────────────────────────────────────────────────────────────────
+
+async function loadWatchlist() {
+  const container = document.getElementById("watch-cards");
+  try {
+    const res = await fetch("/api/watchlist");
+    const items = await res.json();
+    if (!items.length) {
+      container.innerHTML = `<div class="empty-state"><div class="icon">⚑</div><p>No items tracked yet. Add one above.</p></div>`;
+      return;
+    }
+    container.innerHTML = items.map(renderWatchCard).join("");
+  } catch(e) {
+    container.innerHTML = `<div class="empty-state"><p>Failed to load watchlist.</p></div>`;
+  }
+}
+
+function renderWatchCard(item) {
+  const bestPrice = item.last_best_price != null
+    ? `<span class="watch-best-price">$${item.last_best_price.toFixed(2)}</span>`
+    : `<span class="no-price-yet">No price seen yet</span>`;
+
+  const targetBadge = item.target_price != null
+    ? `<span class="watch-target">Target: <span>$${item.target_price.toFixed(2)}</span></span>`
+    : "";
+
+  const emailBadge = item.notify_email
+    ? `<span class="cat-badge" title="Email alerts">${escHtml(item.notify_email)}</span>`
+    : `<span class="cat-badge">Desktop only</span>`;
+
+  const history = (item.history || []).map(h => `
+    <tr>
+      <td>$${h.price.toFixed(2)}</td>
+      <td><a href="${escHtml(h.url)}" target="_blank" rel="noopener">${escHtml(h.deal_title.slice(0,80))}…</a></td>
+      <td>${escHtml(h.source)}</td>
+      <td>${timeAgo(h.seen_at)}</td>
+    </tr>`).join("") || `<tr><td colspan="4" style="color:#484f58;padding:8px;">No history yet</td></tr>`;
+
+  return `<div class="watch-card">
+    <div class="watch-card-header">
+      <div>
+        <div class="watch-label">${escHtml(item.label)}</div>
+        <div class="watch-keywords">Keywords: ${escHtml(item.keywords)} &nbsp;${emailBadge}</div>
+      </div>
+      <button class="btn-delete-watch" onclick="deleteWatch(${item.id})">Remove</button>
+    </div>
+    <div class="watch-price-row">${bestPrice}${targetBadge}</div>
+    <table class="watch-history-table">
+      <thead><tr><th>Price</th><th>Deal</th><th>Source</th><th>When</th></tr></thead>
+      <tbody>${history}</tbody>
+    </table>
+  </div>`;
+}
+
+async function addWatchItem() {
+  const label    = document.getElementById("w-label").value.trim();
+  const keywords = document.getElementById("w-keywords").value.trim();
+  const price    = document.getElementById("w-price").value.trim();
+  const email    = document.getElementById("w-email").value.trim();
+  if (!label || !keywords) { alert("Label and keywords are required."); return; }
+  await fetch("/api/watchlist", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ label, keywords, target_price: price || null, email: email || null })
+  });
+  ["w-label","w-keywords","w-price","w-email"].forEach(id => document.getElementById(id).value = "");
+  loadWatchlist();
+}
+
+async function deleteWatch(id) {
+  if (!confirm("Remove this tracked item?")) return;
+  await fetch(`/api/watchlist/${id}`, { method: "DELETE" });
+  loadWatchlist();
+}
+
+document.getElementById("search").addEventListener("input", () => renderDeals(allDeals));
+document.getElementById("sort").addEventListener("change", () => renderDeals(allDeals));
+
+// ── Row clicks + watch button — single handler on the container ───────────────
+document.getElementById("deals-container").addEventListener("click", e => {
+  const watchBtn = e.target.closest(".btn-watch-row");
+  if (watchBtn) {
+    const title = watchBtn.dataset.title || "";
+    const label = title.replace(/\$[\d,]+(?:\.\d{2})?/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+    document.getElementById("m-label").value = label;
+    document.getElementById("m-keywords").value = label.toLowerCase();
+    document.getElementById("m-price").value = "";
+    document.getElementById("m-email").value = "";
+    document.getElementById("watch-modal-backdrop").classList.add("open");
+    setTimeout(() => document.getElementById("m-label").focus(), 50);
+    return; // don't also open the deal URL
+  }
+  const row = e.target.closest(".deal-row");
+  if (row && row.dataset.url) {
+    window.open(row.dataset.url, "_blank");
+  }
+});
+
+function closeWatchModal(e) {
+  if (e && e.target !== document.getElementById("watch-modal-backdrop")) return;
+  document.getElementById("watch-modal-backdrop").classList.remove("open");
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") document.getElementById("watch-modal-backdrop").classList.remove("open");
+});
+
+async function submitWatchModal() {
+  const label    = document.getElementById("m-label").value.trim();
+  const keywords = document.getElementById("m-keywords").value.trim();
+  const price    = document.getElementById("m-price").value.trim();
+  const email    = document.getElementById("m-email").value.trim();
+  if (!label || !keywords) { alert("Label and keywords are required."); return; }
+  const res = await fetch("/api/watchlist", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ label, keywords, target_price: price || null, email: email || null })
+  });
+  if (res.ok) {
+    document.getElementById("watch-modal-backdrop").classList.remove("open");
+    // Flash feedback
+    const btn = document.activeElement;
+    const orig = btn.textContent;
+    btn.textContent = "✓ Added!";
+    setTimeout(() => btn.textContent = orig, 1500);
+  } else {
+    alert("Failed to add item.");
+  }
+}
+
+loadDeals();
+loadStats();
+startRefreshTimer();
+</script>
+</body>
+</html>

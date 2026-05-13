@@ -1,0 +1,20 @@
+# Database — auto-created on first run
+deals.db
+
+# Logs
+logs.txt
+*.log
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# OS
+.DS_Store
+Thumbs.db

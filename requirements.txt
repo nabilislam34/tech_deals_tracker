@@ -1,0 +1,7 @@
+requests==2.31.0
+apscheduler==3.10.4
+flask==3.0.3
+winotify==1.1.0
+feedparser==6.0.12
+beautifulsoup4==4.13.4
+lxml==6.0.2
